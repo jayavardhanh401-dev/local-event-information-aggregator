@@ -1,0 +1,547 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What’s on in your ward</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Pacifico&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<style>
+:root{--paper:#f4f6fb;--ink:#16213e;--muted:#5b6479;--card:#fff;--line:#d9deec;--stub:#f4a300;--stub-ink:#16213e;--link:#2a47c4;--base:450ms}
+@media(prefers-color-scheme:dark){:root{--paper:#0e1323;--ink:#eef0f8;--muted:#98a2bb;--card:#171f37;--line:#2a3452;--stub:#f6b21a;--stub-ink:#10172b;--link:#93a8ff}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.55 "Bricolage Grotesque",system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:28px 18px 60px;position:relative;z-index:1}
+h1{font-size:clamp(2.2rem,7vw,3.6rem);line-height:1.02;font-weight:800;letter-spacing:-.02em;margin:0 0 8px}
+.lead{color:var(--muted);margin:0 0 22px;max-width:46ch}
+.bar{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:10px}
+.bar input{grid-column:1/-1}
+input,select,textarea,button{font:inherit;color:inherit;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:10px 12px}
+button{cursor:pointer;font-weight:600}
+button.primary{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+:focus-visible{outline:3px solid var(--link);outline-offset:2px}
+.add{margin:6px 0 22px}
+.ev{display:grid;grid-template-columns:84px 1fr;background:var(--card);border:1px solid var(--line);border-radius:10px;margin-bottom:14px;overflow:hidden}
+.stub{background:var(--stub);color:var(--stub-ink);display:flex;flex-direction:column;align-items:center;justify-content:center;border-right:2px dashed var(--paper);padding:10px 4px}
+.stub b{font-size:2.3rem;line-height:1;font-weight:800}
+.stub span{font-size:.85rem;font-weight:600}
+.body{padding:14px 16px}
+.body h2{margin:0 0 2px;font-size:1.25rem;line-height:1.25}
+.meta{margin:0 0 6px;color:var(--muted);font-size:.93rem}
+.body p{margin:0 0 8px}
+.links{display:flex;gap:16px;font-size:.93rem;margin:0}
+a{color:var(--link)}
+.empty{color:var(--muted);padding:24px 0}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);width:min(520px,94vw);padding:20px}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+form{display:grid;gap:10px}
+label{display:grid;gap:4px;font-size:.93rem;font-weight:600}
+.row{display:flex;gap:10px;justify-content:flex-end}
+#msg{margin:0;font-size:.93rem}
+.hp{position:absolute;left:-9999px}
+.bunting{display:flex;justify-content:space-between;border-top:2px solid var(--ink);margin:-8px 0 22px;height:40px;overflow:hidden}
+.bunting i{display:block;width:26px;height:34px;clip-path:polygon(0 0,100% 0,50% 100%);transform-origin:50% 0;animation:sway 3.2s ease-in-out infinite;animation-delay:calc(var(--i)*-.28s)}
+.bunting i:nth-child(4n+1){background:#f4a300}.bunting i:nth-child(4n+2){background:#e63e6d}.bunting i:nth-child(4n+3){background:#1fa38a}.bunting i:nth-child(4n){background:#4a63e0}
+@keyframes sway{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}}
+@keyframes rise{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+@keyframes pop{from{transform:scale(.4);opacity:0}to{opacity:1;transform:none}}
+h1 span{display:inline-block;animation:rise .7s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--w)*90ms + 150ms)}
+.ev{animation:rise .55s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i,0)*60ms + var(--base,0ms));transition:transform .2s,box-shadow .2s}
+.ev:hover{transform:translateY(-3px);box-shadow:0 8px 20px rgba(22,33,62,.15)}
+.stub b{animation:pop .5s cubic-bezier(.3,1.6,.5,1) backwards;animation-delay:calc(var(--i,0)*60ms + var(--base,0ms) + 200ms)}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.next{display:none;align-items:center;gap:10px;margin:0 0 18px;font-weight:600;font-size:.98rem}
+.dot{width:10px;height:10px;border-radius:50%;background:#e63e6d;flex:none;animation:pulse 1.6s ease-out infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(230,62,109,.6)}100%{box-shadow:0 0 0 12px rgba(230,62,109,0)}}
+.tabs{display:flex;gap:8px;margin:6px 0 18px;flex-wrap:wrap}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+#chg{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.acts button{padding:5px 12px;font-size:.9rem;border-radius:999px}
+.acts button[aria-pressed=true]{background:var(--stub);color:var(--stub-ink);border-color:var(--stub)}
+.badge{display:inline-block;font-size:.78rem;font-weight:600;padding:1px 9px;border-radius:999px;background:var(--line);margin-left:8px;vertical-align:middle}
+dialog h2{margin:0 0 4px}dialog p{margin:0 0 12px;color:var(--muted)}
+fieldset{border:1px solid var(--line);border-radius:8px;display:grid;gap:6px;padding:8px 12px;margin:0}
+fieldset label{font-weight:400;display:flex;gap:8px;align-items:center}
+input[type=radio]{padding:0;width:auto}
+#thanks{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;z-index:60;opacity:0;transition:opacity .4s}
+#thanks.show{opacity:1}
+#thanks .tk{font-family:"Pacifico","Brush Script MT",cursive;font-size:clamp(3rem,15vw,7rem);line-height:1.2;padding:0 .1em;text-align:center;background:linear-gradient(90deg,#f4a300,#e63e6d,#1fa38a,#4a63e0,#f4a300);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 12px rgba(0,0,0,.35))}
+#thanks.show .tk{animation:tkpop .7s cubic-bezier(.3,1.6,.5,1),tkshine 3s linear infinite}
+#thanks p{margin:6px 18px 0;max-width:30ch;text-align:center;font-weight:600;text-shadow:0 0 6px var(--paper),0 0 14px var(--paper),0 0 22px var(--paper)}
+@keyframes tkpop{from{transform:scale(.5);opacity:0}to{transform:none;opacity:1}}
+@keyframes tkshine{to{background-position:200% 0}}
+.loc{display:grid;gap:8px}
+.locbtns{display:flex;gap:8px;flex-wrap:wrap}
+.locbtns button{padding:6px 12px;font-size:.9rem}
+#pick{height:230px;border-radius:8px;border:1px solid var(--line);position:relative;z-index:0}
+#mapnote{margin:0;font-size:.9rem}
+.foot{margin-top:34px;text-align:center}
+.linkish{border:0;background:none;color:var(--muted);text-decoration:underline;font-weight:400;padding:4px 8px;font-size:.9rem}
+#anote{margin:0 0 10px;font-weight:600}#anote:empty{display:none}
+.acts button.ok{background:var(--stub);color:var(--stub-ink);border-color:var(--stub)}
+.acts button[data-act=adel]{color:#d6336c;border-color:#d6336c}
+#lmsg{margin:0}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:520px){.bar{grid-template-columns:1fr 1fr}.ev{grid-template-columns:68px 1fr}}
+</style>
+</head>
+<body>
+<canvas id="fx" aria-hidden="true"></canvas>
+<main>
+  <div class="bunting" id="bunting" aria-hidden="true"></div>
+  <h1><span style="--w:0">What’s</span> <span style="--w:1">on</span> <span style="--w:2">in</span> <span style="--w:3" id="place">your area</span></h1>
+  <p class="lead">Find what’s on near you, save plans for yourself, and share them with friends and neighbours.</p>
+  <p class="next" id="next"><span class="dot"></span><span id="nt"></span></p>
+
+  <div class="bar">
+    <input id="q" type="search" placeholder="Search events" aria-label="Search events">
+    <select id="cat" aria-label="Category">
+      <option value="">All categories</option>
+      <option>Festival</option><option>Cultural</option><option>Religious</option>
+      <option>Sports</option><option>Market</option><option>Civic</option>
+    </select>
+    <button id="chg" type="button" aria-label="Change area">Pick your area</button>
+  </div>
+  <div class="tabs">
+    <button data-tab="all" aria-selected="true">Community</button>
+    <button data-tab="mine" aria-selected="false">My plan</button>
+    <button data-tab="admin" id="admtab" aria-selected="false" style="display:none">Admin</button>
+    <button class="primary" id="open" style="margin-left:auto">Add event</button>
+  </div>
+
+  <div id="asubs" class="tabs" style="display:none">
+    <button data-sub="pending" aria-selected="true">Waiting for approval</button>
+    <button data-sub="approved" aria-selected="false">All live events</button>
+    <button id="alogout" style="margin-left:auto">Log out</button>
+  </div>
+  <p id="anote" role="status"></p>
+  <div id="list" aria-live="polite"></div>
+  <p class="foot"><button class="linkish" id="adm">Admin login</button></p>
+</main>
+
+<dialog id="ldlg">
+  <form id="lf">
+    <h2>Admin login</h2>
+    <p>Enter the admin key to approve, edit and delete events.</p>
+    <input id="lkey" type="password" placeholder="Admin key" required>
+    <p id="lmsg" role="status"></p>
+    <div class="row">
+      <button type="button" id="lcancel">Cancel</button>
+      <button class="primary" type="submit">Log in</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="thanks" role="status" aria-live="polite"><div class="tk">Thank you!</div><p id="tks"></p></div>
+
+<dialog id="adlg">
+  <form id="af">
+    <h2>Which area are you in?</h2>
+    <p>We will show events near you. You can change this any time.</p>
+    <input id="ain" list="alist" placeholder="Your colony, locality or town" maxlength="60" required>
+    <datalist id="alist"></datalist>
+    <div class="row">
+      <button type="button" id="askip">Show everything</button>
+      <button class="primary" type="submit">Show my area</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg">
+  <form id="f">
+    <h2 id="dtitle">Add an event</h2>
+    <label>Event title <input name="title" required maxlength="120"></label>
+    <label>Category
+      <select name="category" required>
+        <option>Festival</option><option>Cultural</option><option>Religious</option>
+        <option>Sports</option><option>Market</option><option>Civic</option>
+      </select>
+    </label>
+    <label>Area or locality <input name="area" required maxlength="60" list="alist" placeholder="Your colony, locality or town"></label>
+    <label>Venue <input name="venue" maxlength="120"></label>
+    <div class="loc">
+      <strong>Pin the exact spot</strong>
+      <div class="locbtns">
+        <button type="button" id="find">Find venue on map</button>
+        <button type="button" id="here">Use my current location</button>
+        <button type="button" id="clr">Clear</button>
+      </div>
+      <div id="pick"></div>
+      <p id="mapnote">Search for the venue, use your current location, or tap the map.</p>
+      <input type="hidden" name="lat" id="lat"><input type="hidden" name="lng" id="lng">
+    </div>
+    <label>Starts <input name="starts_at" type="datetime-local" required></label>
+    <label>Details <textarea name="description" rows="3" maxlength="600"></textarea></label>
+    <label>Organiser <input name="organizer" maxlength="80"></label>
+    <label>Contact phone or email <input name="contact" maxlength="80"></label>
+    <fieldset id="visbox"><legend>Who can see it?</legend>
+      <label><input type="radio" name="vis" value="public" checked> Share with the community</label>
+      <label><input type="radio" name="vis" value="private"> Only me (private plan)</label>
+    </fieldset>
+    <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <p id="msg" role="status"></p>
+    <div class="row">
+      <button type="button" id="close">Close</button>
+      <button class="primary" id="dsub" type="submit">Submit event</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+let nextEv = null;
+function tick() {
+  const el = $('#next');
+  el.style.display = nextEv ? 'flex' : 'none';
+  if (!nextEv) return;
+  const s = Math.floor((new Date(nextEv.starts_at) - Date.now()) / 1000);
+  if (s <= 0) { $('#nt').textContent = 'Happening now: ' + nextEv.title; return; }
+  const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
+  $('#nt').textContent = `Next up: ${nextEv.title} in ${d ? d + 'd ' : ''}${h}h ${m}m ${s % 60}s`;
+}
+
+function icsLink(e) {
+  if (!e.priv) return `/api/events/${e.id}/ics`;
+  const stamp = new Date().toISOString().replace(/[-:]|\.\d+/g, '');
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'BEGIN:VEVENT', `UID:${e.id}@local-events`, `DTSTAMP:${stamp}`,
+    `DTSTART:${e.starts_at.replace(/[-:]/g, '')}00`, `SUMMARY:${e.title}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  return 'data:text/calendar;charset=utf-8,' + encodeURIComponent(ics);
+}
+
+function card(e, i) {
+  const d = new Date(e.starts_at);
+  const time = d.toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'});
+  const pinned = e.lat != null && e.lat !== '' && !isNaN(e.lat);
+  const spot = pinned ? `${e.lat},${e.lng}` : encodeURIComponent(`${e.venue} ${e.area}`);
+  const map = 'https://www.google.com/maps/search/?api=1&query=' + spot;
+  const dir = 'https://www.google.com/maps/dir/?api=1&destination=' + spot;
+  const key = String(e.id), on = saved.has(key);
+  const adm = (e.status === 'pending' ? '<button class="ok" data-act="approve">Approve</button>' : '') + '<button data-act="edit">Edit</button><button data-act="adel">Delete</button>';
+  return `<article class="ev" style="--i:${i}">
+    <div class="stub"><span>${d.toLocaleString([], {month: 'short'})}</span><b>${d.getDate()}</b><span>${d.toLocaleString([], {weekday: 'short'})}</span></div>
+    <div class="body">
+      <h2>${esc(e.title)}${e.priv ? '<span class="badge">Only you</span>' : ''}${e.status === 'pending' ? '<span class="badge">Waiting for approval</span>' : ''}${e.starts_at.slice(0, 10) < localDate() ? '<span class="badge">Past</span>' : ''}</h2>
+      <p class="meta">${time} at ${esc(e.venue || e.area)}, ${esc(e.area)} (${esc(e.category)})</p>
+      ${e.description ? `<p>${esc(e.description)}</p>` : ''}
+      ${e.organizer ? `<p class="meta">Organised by ${esc(e.organizer)}${e.contact ? ', ' + esc(e.contact) : ''}</p>` : ''}
+      <p class="links"><a href="${map}" target="_blank" rel="noopener">Open in maps</a><a href="${dir}" target="_blank" rel="noopener">Get directions</a><a href="${icsLink(e)}" download="event.ics">Add to calendar</a></p>
+      <div class="acts" data-id="${esc(key)}">${e.priv
+        ? '<button data-act="del">Remove</button>'
+        : (e.status === 'pending' ? '' : `<button data-act="save" aria-pressed="${on}">${on ? 'Saved' : 'Save'}</button><button data-act="go" ${went.has(key) ? 'disabled' : ''}>I’m going (${e.going || 0})</button><button data-act="share">Share</button>`) + (isAdmin ? adm : '')}</div>
+    </div></article>`;
+}
+
+const store = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const keep = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+let area = localStorage.getItem('area'); // null = never asked, '' = show everything
+let tab = 'all', pub = [], mine = store('mine', []);
+const saved = new Set(store('saved', [])), went = new Set(store('went', []));
+const localDate = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+
+function matches(e) {
+  const q = $('#q').value.toLowerCase(), c = $('#cat').value;
+  return (!c || e.category === c) && (!q || `${e.title} ${e.description}`.toLowerCase().includes(q)) && e.starts_at.slice(0, 10) >= localDate();
+}
+
+async function load() {
+  $('#asubs').style.display = tab === 'admin' ? 'flex' : 'none';
+  let list;
+  if (tab === 'admin') {
+    const r = await call(`/api/admin/events?status=${asub}`);
+    if (!r.ok) return setAdmin(false);
+    const q = $('#q').value.toLowerCase(), c = $('#cat').value;
+    list = (await r.json()).filter(e => (!c || e.category === c) && (!q || `${e.title} ${e.description}`.toLowerCase().includes(q)));
+  } else {
+    const p = new URLSearchParams({q: $('#q').value, category: $('#cat').value, area: tab === 'all' ? (area || '') : ''});
+    pub = await (await fetch('/api/events?' + p)).json();
+    list = tab === 'all' ? pub
+      : [...pub.filter(e => saved.has(String(e.id))), ...mine.filter(matches)].sort((a, b) => a.starts_at.localeCompare(b.starts_at));
+  }
+  cur = list;
+  if (isAdmin) {
+    const r = await call('/api/admin/events?status=pending');
+    if (r.ok) { const n = (await r.json()).length; $('#admtab').textContent = n ? `Admin (${n})` : 'Admin'; }
+  }
+  nextEv = tab === 'admin' ? null : (list[0] || null); tick();
+  const empty = tab === 'admin'
+    ? (asub === 'pending' ? 'Nothing waiting for approval. All caught up.' : 'No live events yet.')
+    : tab === 'all'
+      ? (area ? `Nothing listed for ${esc(area)} yet. Be the first: use Add event.` : 'No upcoming events match. Try clearing a filter.')
+      : 'Your plan is empty. Save community events, or add one just for you.';
+  $('#list').innerHTML = list.length ? list.map(card).join('') : `<p class="empty">${empty}</p>`;
+  document.documentElement.style.setProperty('--base', '0ms');
+}
+
+async function loadAreas() {
+  const areas = await (await fetch('/api/areas')).json();
+  $('#alist').innerHTML = areas.map(a => `<option value="${esc(a)}">`).join('');
+}
+
+function showArea() {
+  $('#place').textContent = area || 'your area';
+  $('#chg').textContent = area ? 'Area: ' + area : 'Pick your area';
+}
+function openArea() { $('#ain').value = area || ''; $('#adlg').showModal(); }
+function setArea(a) { area = a; localStorage.setItem('area', a); showArea(); load(); }
+
+$('#af').onsubmit = ev => { ev.preventDefault(); setArea($('#ain').value.trim()); $('#adlg').close(); };
+$('#askip').onclick = () => { setArea(''); $('#adlg').close(); };
+$('#chg').onclick = openArea;
+['q', 'cat'].forEach(id => $('#' + id).addEventListener('input', load));
+document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => {
+  tab = b.dataset.tab;
+  document.querySelectorAll('[data-tab]').forEach(x => x.setAttribute('aria-selected', x === b));
+  load();
+});
+
+let pickMap, pin;
+function setPin(lat, lng, zoom) {
+  $('#lat').value = lat.toFixed(6); $('#lng').value = lng.toFixed(6);
+  if (!pin) {
+    pin = L.marker([lat, lng], {draggable: true}).addTo(pickMap);
+    pin.on('dragend', () => { const p = pin.getLatLng(); setPin(p.lat, p.lng); });
+  } else pin.setLatLng([lat, lng]);
+  if (zoom) pickMap.setView([lat, lng], zoom);
+  $('#mapnote').textContent = 'Location set. Drag the pin to fine-tune it.';
+}
+function clearPin() {
+  if (pin) { pin.remove(); pin = null; }
+  $('#lat').value = ''; $('#lng').value = '';
+  $('#mapnote').textContent = 'Search for the venue, use your current location, or tap the map.';
+}
+function initMap() {
+  if (!pickMap) {
+    pickMap = L.map('pick').setView([20, 0], 2);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, attribution: '© OpenStreetMap'}).addTo(pickMap);
+    pickMap.on('click', e => setPin(e.latlng.lat, e.latlng.lng));
+  }
+  setTimeout(() => pickMap.invalidateSize(), 80);
+}
+$('#here').onclick = () => {
+  if (!navigator.geolocation) { $('#mapnote').textContent = 'Your browser can’t share location.'; return; }
+  $('#mapnote').textContent = 'Finding your location…';
+  navigator.geolocation.getCurrentPosition(
+    p => setPin(p.coords.latitude, p.coords.longitude, 17),
+    () => { $('#mapnote').textContent = 'Could not get your location. Allow location access, or search for the venue.'; },
+    {enableHighAccuracy: true, timeout: 10000});
+};
+$('#find').onclick = async () => {
+  const f = $('#f').elements, q = [f.venue.value, f.area.value].filter(Boolean).join(', ');
+  if (!q) { $('#mapnote').textContent = 'Type the venue and area above first.'; return; }
+  $('#mapnote').textContent = 'Searching…';
+  try {
+    const r = await (await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(q))).json();
+    if (r[0]) setPin(+r[0].lat, +r[0].lon, 17);
+    else $('#mapnote').textContent = 'Could not find that place. Tap the map to set the pin.';
+  } catch { $('#mapnote').textContent = 'Search failed. Tap the map to set the pin.'; }
+};
+$('#clr').onclick = clearPin;
+
+let adminKey = sessionStorage.getItem('adminKey') || '', isAdmin = false, asub = 'pending', cur = [], editId = null;
+const call = (url, method = 'GET', body) => fetch(url, {
+  method,
+  headers: {'x-admin-key': adminKey, ...(body ? {'Content-Type': 'application/json'} : {})},
+  body: body ? JSON.stringify(body) : undefined
+});
+function note(t) { $('#anote').textContent = t; clearTimeout(note.t); note.t = setTimeout(() => { $('#anote').textContent = ''; }, 4000); }
+function syncTabs() { document.querySelectorAll('[data-tab]').forEach(x => x.setAttribute('aria-selected', x.dataset.tab === tab)); }
+function setAdmin(ok) {
+  isAdmin = ok;
+  if (ok) sessionStorage.setItem('adminKey', adminKey);
+  else { adminKey = ''; sessionStorage.removeItem('adminKey'); if (tab === 'admin') { tab = 'all'; syncTabs(); } }
+  $('#admtab').style.display = ok ? '' : 'none';
+  $('#adm').textContent = ok ? 'Log out of admin' : 'Admin login';
+  load();
+}
+function editEvent(e) {
+  editId = e.id;
+  const f = $('#f').elements;
+  for (const k of ['title', 'category', 'area', 'venue', 'starts_at', 'description', 'organizer', 'contact']) f[k].value = e[k] ?? '';
+  $('#dtitle').textContent = 'Edit event'; $('#dsub').textContent = 'Save changes';
+  $('#visbox').style.display = 'none'; $('#msg').textContent = '';
+  $('#dlg').showModal(); initMap(); clearPin();
+  if (e.lat != null) {
+    setPin(e.lat, e.lng);
+    setTimeout(() => { pickMap.invalidateSize(); pickMap.setView([e.lat, e.lng], 16); }, 150);
+  }
+}
+$('#dlg').addEventListener('close', () => {
+  if (editId === null) return;
+  editId = null; $('#f').reset(); clearPin();
+  $('#dtitle').textContent = 'Add an event'; $('#dsub').textContent = 'Submit event'; $('#visbox').style.display = '';
+});
+$('#adm').onclick = () => {
+  if (isAdmin) return setAdmin(false);
+  $('#lmsg').textContent = ''; $('#lkey').value = ''; $('#ldlg').showModal();
+};
+$('#alogout').onclick = () => setAdmin(false);
+$('#lcancel').onclick = () => $('#ldlg').close();
+$('#lf').onsubmit = async ev => {
+  ev.preventDefault();
+  adminKey = $('#lkey').value;
+  let r;
+  try { r = await call('/api/admin/events?status=pending'); }
+  catch { adminKey = ''; $('#lmsg').textContent = 'Could not reach the server. Is it running?'; return; }
+  if (!r.ok) {
+    adminKey = '';
+    $('#lmsg').textContent = r.status === 401 ? 'Wrong admin key.' : 'The server is out of date. Replace server.js, then restart it.';
+    return;
+  }
+  $('#ldlg').close(); setAdmin(true); note('Admin mode is on. You can approve, edit and delete events.');
+};
+document.querySelectorAll('[data-sub]').forEach(b => b.onclick = () => {
+  asub = b.dataset.sub;
+  document.querySelectorAll('[data-sub]').forEach(x => x.setAttribute('aria-selected', x === b));
+  load();
+});
+
+function thanks(sub) {
+  const el = $('#thanks');
+  $('#tks').textContent = sub;
+  el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+  window.celebrate?.();
+  clearTimeout(thanks.t); thanks.t = setTimeout(() => el.classList.remove('show'), 3800);
+}
+$('#open').onclick = () => { $('#msg').textContent = ''; $('#f').elements.area.value = area || ''; $('#dlg').showModal(); initMap(); };
+$('#close').onclick = () => $('#dlg').close();
+$('#f').onsubmit = async ev => {
+  ev.preventDefault();
+  const body = Object.fromEntries(new FormData(ev.target));
+  if (editId !== null) {
+    const r = await call(`/api/admin/events/${editId}`, 'PUT', body);
+    if (!r.ok) { $('#msg').textContent = (await r.json()).error || 'Could not save.'; return; }
+    $('#dlg').close(); note('Event updated.'); load();
+    return;
+  }
+  if (body.vis === 'private') {
+    mine.push({...body, id: 'p' + Date.now(), priv: true, going: 0, lat: body.lat === '' ? null : Number(body.lat), lng: body.lng === '' ? null : Number(body.lng)});
+    keep('mine', mine);
+    $('#dlg').close(); thanks('Added to My plan. Only you can see it, on this device.');
+    ev.target.reset(); ev.target.elements.area.value = area || ''; clearPin();
+    if (tab === 'mine') load();
+    return;
+  }
+  const res = await fetch('/api/events', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+  const data = await res.json();
+  if (!res.ok) { $('#msg').textContent = data.error; return; }
+  ev.target.reset(); ev.target.elements.area.value = area || ''; clearPin();
+  $('#msg').textContent = '';
+  $('#dlg').close();
+  thanks(data.live ? 'Your event is now live.' : 'Thanks! Your event was sent to the site admin and will show up once approved.');
+  if (data.live) { load(); loadAreas(); }
+};
+
+$('#list').addEventListener('click', async ev => {
+  const b = ev.target.closest('button[data-act]');
+  if (!b) return;
+  const id = b.parentElement.dataset.id, act = b.dataset.act;
+  if (act === 'save') {
+    saved.has(id) ? saved.delete(id) : saved.add(id);
+    keep('saved', [...saved]);
+    if (tab === 'mine') return load();
+    const on = saved.has(id);
+    b.textContent = on ? 'Saved' : 'Save'; b.setAttribute('aria-pressed', on);
+  } else if (act === 'go') {
+    const r = await fetch(`/api/events/${id}/going`, {method: 'POST'});
+    if (r.ok) { const {going} = await r.json(); went.add(id); keep('went', [...went]); b.textContent = `I’m going (${going})`; b.disabled = true; }
+  } else if (act === 'share') {
+    const e = cur.find(x => String(x.id) === id);
+    const text = `${e.title} on ${new Date(e.starts_at).toLocaleString([], {dateStyle: 'medium', timeStyle: 'short'})} at ${e.venue || e.area}`;
+    navigator.share
+      ? navigator.share({title: e.title, text, url: location.origin}).catch(() => {})
+      : window.open('https://wa.me/?text=' + encodeURIComponent(text + ' ' + location.origin), '_blank');
+  } else if (act === 'del') {
+    mine = mine.filter(x => x.id !== id); keep('mine', mine); load();
+  } else if (act === 'approve') {
+    await call(`/api/admin/events/${id}/approve`, 'POST'); note('Event approved and now live.'); load();
+  } else if (act === 'edit') {
+    editEvent(cur.find(x => String(x.id) === id));
+  } else if (act === 'adel') {
+    const e = cur.find(x => String(x.id) === id);
+    if (confirm(`Delete "${e.title}"? This cannot be undone.`)) { await call(`/api/admin/events/${id}`, 'DELETE'); note('Event deleted.'); load(); }
+  }
+});
+
+$('#bunting').innerHTML = Array.from({length: 16}, (_, i) => `<i style="--i:${i}"></i>`).join('');
+setInterval(tick, 1000);
+showArea();
+loadAreas();
+load();
+if (area === null) openArea();
+if (adminKey) call('/api/admin/events?status=pending').then(r => setAdmin(r.ok));
+// Festival sky: fireworks, drifting lanterns, tap anywhere for a burst
+(() => {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const cv = document.getElementById('fx'), ctx = cv.getContext('2d');
+  const COLORS = ['#f4a300', '#e63e6d', '#1fa38a', '#4a63e0', '#ffb703'];
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  let W, H, t = 0, parts = [], rockets = [], lanterns = [];
+  const pick = () => COLORS[(Math.random() * COLORS.length) | 0];
+  const side = () => { // prefer the empty side margins when the screen is wide
+    const m = (W - 760) / 2;
+    if (m > 120 && Math.random() < 0.85) return Math.random() < 0.5 ? rnd(30, m - 30) : rnd(W - m + 30, W - 30);
+    return rnd(30, W - 30);
+  };
+  function resize() {
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    W = innerWidth; H = innerHeight;
+    cv.width = W * dpr; cv.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  function burst(x, y, c) {
+    if (parts.length > 700) return;
+    for (let i = 0; i < 46; i++) {
+      const a = Math.random() * Math.PI * 2, v = rnd(1.2, 4.2);
+      parts.push({x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, c});
+    }
+  }
+  function frame() {
+    t += 0.016;
+    ctx.clearRect(0, 0, W, H);
+    for (const l of lanterns) {
+      l.y -= l.sp;
+      if (l.y < -70) { l.y = H + 70; l.x = side(); }
+      const x = l.x + Math.sin(t * 0.8 + l.ph) * 14, w = 22 * l.s, h = 30 * l.s;
+      const g = ctx.createRadialGradient(x, l.y, 2, x, l.y, w * 2.6);
+      g.addColorStop(0, 'rgba(255,170,40,.45)'); g.addColorStop(1, 'rgba(255,170,40,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, l.y, w * 2.6, 0, 6.283); ctx.fill();
+      ctx.fillStyle = '#f4a300'; ctx.beginPath();
+      ctx.roundRect ? ctx.roundRect(x - w / 2, l.y - h / 2, w, h, 6 * l.s) : ctx.rect(x - w / 2, l.y - h / 2, w, h);
+      ctx.fill();
+    }
+    for (let i = rockets.length - 1; i >= 0; i--) {
+      const r = rockets[i];
+      r.y -= 6;
+      ctx.fillStyle = r.c; ctx.fillRect(r.x - 1.5, r.y, 3, 12);
+      if (r.y <= r.ty) { burst(r.x, r.y, r.c); rockets.splice(i, 1); }
+    }
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const p = parts[i];
+      p.vx *= 0.985; p.vy = p.vy * 0.985 + 0.035; p.x += p.vx; p.y += p.vy; p.life -= 0.014;
+      if (p.life <= 0) { parts.splice(i, 1); continue; }
+      ctx.globalAlpha = p.life; ctx.fillStyle = p.c;
+      ctx.beginPath(); ctx.arc(p.x, p.y, 2.2, 0, 6.283); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    requestAnimationFrame(frame);
+  }
+  window.celebrate = () => { for (let i = 0; i < 4; i++) setTimeout(() => burst(rnd(W * 0.2, W * 0.8), rnd(H * 0.15, H * 0.5), pick()), i * 220); };
+  resize();
+  addEventListener('resize', resize);
+  lanterns = Array.from({length: 7}, () => ({x: side(), y: rnd(0, H), s: rnd(0.7, 1.2), sp: rnd(0.25, 0.55), ph: rnd(0, 6.28)}));
+  setInterval(() => { if (!document.hidden && rockets.length < 3) rockets.push({x: side(), y: H, ty: rnd(H * 0.12, H * 0.5), c: pick()}); }, 1600);
+  addEventListener('pointerdown', e => {
+    if (e.target.closest('button,a,input,select,textarea,dialog,label')) return;
+    burst(e.clientX, e.clientY, pick());
+  });
+  frame();
+})();
+</script>
+</body>
+</html>

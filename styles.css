@@ -1,0 +1,48 @@
+:root{--paper:#f4f6fb;--ink:#16213e;--muted:#5b6479;--card:#fff;--line:#d9deec;--stub:#f4a300;--stub-ink:#16213e;--link:#2a47c4;--base:450ms}
+@media(prefers-color-scheme:dark){:root{--paper:#0e1323;--ink:#eef0f8;--muted:#98a2bb;--card:#171f37;--line:#2a3452;--stub:#f6b21a;--stub-ink:#10172b;--link:#93a8ff}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.55 "Bricolage Grotesque",system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:28px 18px 60px;position:relative;z-index:1}
+h1{font-size:clamp(2.2rem,7vw,3.6rem);line-height:1.02;font-weight:800;letter-spacing:-.02em;margin:0 0 8px}
+.lead{color:var(--muted);margin:0 0 22px;max-width:46ch}
+.bar{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:10px}
+.bar input{grid-column:1/-1}
+input,select,textarea,button{font:inherit;color:inherit;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:10px 12px}
+button{cursor:pointer;font-weight:600}
+button.primary{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+:focus-visible{outline:3px solid var(--link);outline-offset:2px}
+.add{margin:6px 0 22px}
+.ev{display:grid;grid-template-columns:84px 1fr;background:var(--card);border:1px solid var(--line);border-radius:10px;margin-bottom:14px;overflow:hidden}
+.stub{background:var(--stub);color:var(--stub-ink);display:flex;flex-direction:column;align-items:center;justify-content:center;border-right:2px dashed var(--paper);padding:10px 4px}
+.stub b{font-size:2.3rem;line-height:1;font-weight:800}
+.stub span{font-size:.85rem;font-weight:600}
+.body{padding:14px 16px}
+.body h2{margin:0 0 2px;font-size:1.25rem;line-height:1.25}
+.meta{margin:0 0 6px;color:var(--muted);font-size:.93rem}
+.body p{margin:0 0 8px}
+.links{display:flex;gap:16px;font-size:.93rem;margin:0}
+a{color:var(--link)}
+.empty{color:var(--muted);padding:24px 0}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);width:min(520px,94vw);padding:20px}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+form{display:grid;gap:10px}
+label{display:grid;gap:4px;font-size:.93rem;font-weight:600}
+.row{display:flex;gap:10px;justify-content:flex-end}
+#msg{margin:0;font-size:.93rem}
+.hp{position:absolute;left:-9999px}
+.bunting{display:flex;justify-content:space-between;border-top:2px solid var(--ink);margin:-8px 0 22px;height:40px;overflow:hidden}
+.bunting i{display:block;width:26px;height:34px;clip-path:polygon(0 0,100% 0,50% 100%);transform-origin:50% 0;animation:sway 3.2s ease-in-out infinite;animation-delay:calc(var(--i)*-.28s)}
+.bunting i:nth-child(4n+1){background:#f4a300}.bunting i:nth-child(4n+2){background:#e63e6d}.bunting i:nth-child(4n+3){background:#1fa38a}.bunting i:nth-child(4n){background:#4a63e0}
+@keyframes sway{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}}
+@keyframes rise{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+@keyframes pop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+h1 span{display:inline-block;animation:rise .7s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--w)*90ms + 150ms)}
+.ev{animation:rise .55s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i,0)*60ms + var(--base,0ms));transition:transform .2s,box-shadow .2s}
+.ev:hover{transform:translateY(-3px);box-shadow:0 8px 20px rgba(22,33,62,.15)}
+.stub b{animation:pop .5s cubic-bezier(.3,1.6,.5,1) backwards;animation-delay:calc(var(--i,0)*60ms + var(--base,0ms) + 200ms)}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.next{display:none;align-items:center;gap:10px;margin:0 0 18px;font-weight:600;font-size:.98rem}
+.dot{width:10px;height:10px;border-radius:50%;background:#e63e6d;flex:none;animation:pulse 1.6s ease-out infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(230,62,109,.6)}100%{box-shadow:0 0 0 12px rgba(230,62,109,0)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:520px){.bar{grid-template-columns:1fr 1fr}.ev{grid-template-columns:68px 1fr}}
