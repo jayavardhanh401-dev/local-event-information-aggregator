@@ -191,6 +191,7 @@ input[type=radio]{padding:0;width:auto}
 </dialog>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script src="./static-adapter.js"></script>
 <script>
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -207,10 +208,11 @@ function tick() {
 }
 
 function icsLink(e) {
-  if (!e.priv) return `/api/events/${e.id}/ics`;
   const stamp = new Date().toISOString().replace(/[-:]|\.\d+/g, '');
-  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'BEGIN:VEVENT', `UID:${e.id}@local-events`, `DTSTAMP:${stamp}`,
-    `DTSTART:${e.starts_at.replace(/[-:]/g, '')}00`, `SUMMARY:${e.title}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  const escIcs = s => String(s ?? '').replace(/[\\;,]/g, '\\$&').replace(/\n/g, '\\n');
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//local-events//EN', 'BEGIN:VEVENT', `UID:${e.id}@local-events`, `DTSTAMP:${stamp}`,
+    `DTSTART:${e.starts_at.replace(/[-:]/g, '')}00`, `SUMMARY:${escIcs(e.title)}`, `LOCATION:${escIcs(`${e.venue || ''} ${e.area}`.trim())}`,
+    `DESCRIPTION:${escIcs(e.description || '')}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
   return 'data:text/calendar;charset=utf-8,' + encodeURIComponent(ics);
 }
 
@@ -454,8 +456,8 @@ $('#list').addEventListener('click', async ev => {
     const e = cur.find(x => String(x.id) === id);
     const text = `${e.title} on ${new Date(e.starts_at).toLocaleString([], {dateStyle: 'medium', timeStyle: 'short'})} at ${e.venue || e.area}`;
     navigator.share
-      ? navigator.share({title: e.title, text, url: location.origin}).catch(() => {})
-      : window.open('https://wa.me/?text=' + encodeURIComponent(text + ' ' + location.origin), '_blank');
+      ? navigator.share({title: e.title, text, url: location.href}).catch(() => {})
+      : window.open('https://wa.me/?text=' + encodeURIComponent(text + ' ' + location.href), '_blank');
   } else if (act === 'del') {
     mine = mine.filter(x => x.id !== id); keep('mine', mine); load();
   } else if (act === 'approve') {
